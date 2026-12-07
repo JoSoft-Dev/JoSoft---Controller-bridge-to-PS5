@@ -1,0 +1,415 @@
+package com.jsoft.controllerbridge.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jsoft.controllerbridge.model.ConsoleKey
+import com.jsoft.controllerbridge.model.PlayStationControllerState
+import com.jsoft.controllerbridge.model.PsButton
+import com.jsoft.controllerbridge.transport.ConnectionStatus
+import com.jsoft.controllerbridge.transport.ConsoleInfo
+import com.jsoft.controllerbridge.transport.TransportStats
+import com.jsoft.controllerbridge.ui.theme.OledBlack
+
+@Composable
+fun MainScreen(vm: MainViewModel) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val status by vm.transport.status.collectAsStateWithLifecycle()
+    val sentLog by vm.sentLog.collectAsStateWithLifecycle()
+
+    Scaffold(
+        containerColor = OledBlack,
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            Column(Modifier.statusBarsPadding()) {
+                Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)) {
+                    Text("JSOFT Controller Bridge", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Use almost every controller with your PS4 or PS5.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TabRow(selectedTabIndex = tab, containerColor = OledBlack, contentColor = MaterialTheme.colorScheme.primary) {
+                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Dashboard") })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Controls") })
+                }
+            }
+        },
+        bottomBar = {
+            if (tab == 0) {
+                ChatBar(
+                    connected = status == ConnectionStatus.Connected,
+                    lastSent = sentLog.firstOrNull(),
+                    onSend = vm::sendChat,
+                    onKey = vm::sendKey,
+                )
+            }
+        },
+    ) { padding ->
+        if (tab == 0) DashboardTab(vm, Modifier.padding(padding)) else RemapScreen(vm, Modifier.padding(padding))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DashboardTab(vm: MainViewModel, modifier: Modifier) {
+    val status by vm.transport.status.collectAsStateWithLifecycle()
+    val consoles by vm.transport.consoles.collectAsStateWithLifecycle()
+    val connected by vm.transport.connectedConsole.collectAsStateWithLifecycle()
+    val stats by vm.transport.stats.collectAsStateWithLifecycle()
+    val controller by vm.controllerState.collectAsStateWithLifecycle()
+    val device by vm.activeDevice.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+
+    // -1 = new macro, >= 0 = editing that index, null = dialog closed
+    var macroDialog by remember { mutableStateOf<Int?>(null) }
+    var pairingConsole by remember { mutableStateOf<ConsoleInfo?>(null) }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ConnectionCard(
+            status = status,
+            isSimulation = vm.transport.isSimulation,
+            consoles = consoles,
+            connectedId = connected?.id,
+            stats = stats,
+            busy = busy,
+            onDiscover = vm::discover,
+            onWake = vm::wake,
+            onConnect = vm::connect,
+            onDisconnect = vm::disconnect,
+            onPair = { pairingConsole = it },
+            isRegistered = vm::isRegistered,
+        )
+
+        SectionCard("Live controller") {
+            Text(
+                device?.let { "Input: $it" } ?: "Connect a Bluetooth/USB gamepad and press any button",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ControllerPreview(controller)
+        }
+
+        SectionCard("Touchpad") {
+            TouchpadArea(
+                points = controller.touchPoints,
+                onTouch = vm::setTouch,
+                onClick = vm::pulseTouchpadClick,
+            )
+        }
+
+        SectionCard(
+            "Quick chat",
+            action = { TextButton(onClick = { macroDialog = -1 }) { Text("+ Add") } },
+        ) {
+            if (status != ConnectionStatus.Connected) {
+                Text("Connect to a console to send chat.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                profile.macros.forEachIndexed { index, macro ->
+                    MacroChip(
+                        macro = macro,
+                        enabled = status == ConnectionStatus.Connected,
+                        onClick = { vm.sendChat(macro.text) },
+                        onLongClick = { macroDialog = index },
+                    )
+                }
+            }
+            Text("Long-press a chip to edit or delete.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    pairingConsole?.let { console ->
+        PairPs5Dialog(
+            console = console,
+            onDismiss = { pairingConsole = null },
+            onPair = { pin, accountId ->
+                vm.register(console, pin, accountId)
+                pairingConsole = null
+            },
+        )
+    }
+
+    macroDialog?.let { target ->
+        val existing = profile.macros.getOrNull(target)
+        MacroDialog(
+            initial = existing,
+            onSave = { if (existing == null) vm.addMacro(it) else vm.updateMacro(target, it); macroDialog = null },
+            onDelete = if (existing != null) ({ vm.deleteMacro(target); macroDialog = null }) else null,
+            onDismiss = { macroDialog = null },
+        )
+    }
+}
+
+@Composable
+private fun ConnectionCard(
+    status: ConnectionStatus,
+    isSimulation: Boolean,
+    consoles: List<ConsoleInfo>,
+    connectedId: String?,
+    stats: TransportStats,
+    busy: Boolean,
+    onDiscover: () -> Unit,
+    onWake: (ConsoleInfo) -> Unit,
+    onConnect: (ConsoleInfo) -> Unit,
+    onDisconnect: () -> Unit,
+    onPair: (ConsoleInfo) -> Unit,
+    isRegistered: (ConsoleInfo) -> Boolean,
+) {
+    val (dotColor, label) = when (status) {
+        ConnectionStatus.Connected -> Color(0xFF45E08A) to "Connected"
+        ConnectionStatus.Connecting -> Color(0xFFFFC145) to "Connecting…"
+        ConnectionStatus.Discovering -> Color(0xFFFFC145) to "Searching LAN…"
+        ConnectionStatus.Error -> MaterialTheme.colorScheme.error to "Error"
+        ConnectionStatus.Disconnected -> Color(0xFF6B6B78) to "Disconnected"
+    }
+    SectionCard(if (isSimulation) "Console · INPUT SIMULATOR" else "Console") {
+        if (isSimulation) {
+            Text(
+                "SIMULATOR MODE — controller and keyboard events are counted locally. No PlayStation is connected and no network controller packets are sent.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusDot(dotColor)
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (status == ConnectionStatus.Connected) {
+                Text(
+                    "${stats.packetsPerSecond} input/s",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+        }
+        stats.lastError?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onDiscover, enabled = !busy && status != ConnectionStatus.Connecting) { Text("Discover") }
+            if (status == ConnectionStatus.Connected || status == ConnectionStatus.Error || status == ConnectionStatus.Connecting) {
+                OutlinedButton(onClick = onDisconnect, enabled = !busy) { Text("Disconnect") }
+            }
+        }
+        if (consoles.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        consoles.forEach { c ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(c.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "${c.type} · ${c.host} · ${if (c.standby) "standby" else "on"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (c.standby) {
+                    OutlinedButton(onClick = { onWake(c) }, enabled = !busy) { Text("Wake") }
+                } else if (c.id == connectedId) {
+                    Text("Active", color = MaterialTheme.colorScheme.secondary)
+                } else if (c.type == com.jsoft.controllerbridge.transport.ConsoleType.PS4) {
+                    OutlinedButton(onClick = {}, enabled = false) { Text("PS4 later") }
+                } else if (!isRegistered(c)) {
+                    Button(
+                        onClick = { onPair(c) },
+                        enabled = !busy && status != ConnectionStatus.Connected,
+                    ) { Text("Pair") }
+                } else {
+                    Button(
+                        onClick = { onConnect(c) },
+                        enabled = !busy && status != ConnectionStatus.Connected,
+                        colors = ButtonDefaults.buttonColors(),
+                    ) { Text("Connect") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PairPs5Dialog(
+    console: ConsoleInfo,
+    onDismiss: () -> Unit,
+    onPair: (pin: String, psnAccountIdBase64: String) -> Unit,
+) {
+    var pin by rememberSaveable(console.host) { mutableStateOf("") }
+    var accountId by rememberSaveable(console.host) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pair ${console.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "On your PS5, open Settings → System → Remote Play → Link Device. Enter the 8-digit PIN below.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { pin = it.filter(Char::isDigit).take(8) },
+                    label = { Text("PS5 Link Device PIN") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = accountId,
+                    onValueChange = { accountId = it.trim() },
+                    label = { Text("PSN Account ID (Base64)") },
+                    supportingText = { Text("Must decode to 8 bytes. Do not enter your PSN password.") },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onPair(pin, accountId) },
+                enabled = pin.length == 8 && accountId.isNotBlank(),
+            ) { Text("Pair PS5") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ControllerPreview(state: PlayStationControllerState) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        StickView("L", state.leftStick)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("L2 ${"%.2f".format(state.l2)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinearProgressIndicator(progress = { state.l2 }, modifier = Modifier.fillMaxWidth())
+            Text("R2 ${"%.2f".format(state.r2)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinearProgressIndicator(progress = { state.r2 }, modifier = Modifier.fillMaxWidth())
+        }
+        StickView("R", state.rightStick)
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PsButton.entries.filter { !it.isTrigger }.forEach { ButtonChip(it, state.isPressed(it)) }
+    }
+}
+
+@Composable
+private fun ChatBar(
+    connected: Boolean,
+    lastSent: String?,
+    onSend: (String) -> Boolean,
+    onKey: (ConsoleKey) -> Unit,
+) {
+    val context = LocalContext.current
+    var text by rememberSaveable { mutableStateOf("") }
+
+    fun submit() {
+        if (text.isNotBlank() && onSend(text)) text = ""
+    }
+
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!spoken.isNullOrBlank()) text = if (text.isBlank()) spoken else "$text $spoken"
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.navigationBarsPadding().imePadding(),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            lastSent?.let {
+                Text(
+                    "Sent: $it",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier
+                        .weight(1f)
+                        .onPreviewKeyEvent {
+                            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter) { submit(); true } else false
+                        },
+                    placeholder = { Text(if (connected) "Type or dictate to console…" else "Connect to send") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submit() }),
+                )
+                TextButton(onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    try { speech.launch(intent) } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "Voice input not available on this device", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("🎤") }
+                TextButton(onClick = { onKey(ConsoleKey.BACKSPACE) }, enabled = connected) { Text("⌫") }
+                IconButton(onClick = { submit() }, enabled = connected && text.isNotBlank()) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = MaterialTheme.colorScheme.primary.copy(alpha = if (connected && text.isNotBlank()) 1f else 0.35f))
+                }
+            }
+        }
+    }
+}
