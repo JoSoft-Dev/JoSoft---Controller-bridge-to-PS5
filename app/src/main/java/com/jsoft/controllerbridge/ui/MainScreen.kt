@@ -507,13 +507,13 @@ private fun PairPs5Dialog(
             title = { Text("Find your PSN Account ID") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("The easiest supported lookup route is Chiaki-ng's Public Lookup. You do not need to give JoSOFT your PlayStation password.")
-                    Text("1. On a PC, open Chiaki-ng and start registering a console.")
-                    Text("2. In the PSN Account-ID section, choose Public Lookup.")
-                    Text("3. Follow the Sony sign-in page opened by Chiaki-ng. Sign in only on the genuine Sony page; JoSOFT never asks for your password.")
-                    Text("4. Complete the lookup in Chiaki-ng. It will show the Account ID as a Base64 value.")
-                    Text("5. Copy that Base64 value and paste it into JoSOFT. Do not copy an access token, authorization code, or NPSSO token.")
-                    Text("6. Return here, enter the PS5's current 8-digit Link Device PIN, and tap Pair PS5.")
+                    Text("You need the Account ID for the same PSN account you use on the console. JoSOFT never needs your PSN password or NPSSO login cookie.")
+                    Text("Option 1 — PSNTools: open PSNTools in your browser, choose its PSN Account Checker, search your Online ID, and copy the Base64 value labelled for Remote Play.")
+                    TextButton(onClick = { uriHandler.openUri("https://www.psntools.com/") }) { Text("Open PSNTools website") }
+                    Text("Only use a lookup flow that does not ask you to paste an NPSSO cookie. An NPSSO cookie is a login credential; do not give it to third-party sites or people.")
+                    Text("Option 2 — Chiaki-ng: on a PC, open Chiaki-ng and start registering a console. Choose Public Lookup in the PSN Account-ID section, complete sign-in only on Sony's genuine page, then copy the resulting Base64 Account ID.")
+                    Text("Paste the Base64 Account ID here. Do not paste an access token, authorization code, password, or NPSSO cookie.")
+                    Text("Finally, enter the PS5's current 8-digit Link Device PIN and tap Pair PS5.")
                     Text(
                         "The Account ID belongs to the PSN user you use on the PS5. It is not your password.",
                         style = MaterialTheme.typography.labelSmall,
