@@ -1,4 +1,5 @@
 name: Android build
+# CI validation for the JSOFT Android app and vendored Chiaki-ng native engine
 
 on:
   push:
