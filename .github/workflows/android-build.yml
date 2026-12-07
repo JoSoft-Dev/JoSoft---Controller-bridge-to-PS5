@@ -1,5 +1,6 @@
 name: Android build
 # CI validation for the JSOFT Android app and vendored Chiaki-ng native engine
+# Trigger refresh: 2026-12-07
 
 on:
   push:
