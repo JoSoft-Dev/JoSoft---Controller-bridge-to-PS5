@@ -71,58 +71,193 @@ import com.jsoft.controllerbridge.ui.theme.OledBlack
 
 @Composable
 fun MainScreen(vm: MainViewModel) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val pages = listOf("Home", "Controller Mapping", "Macros", "Settings", "About")
+    var page by rememberSaveable { mutableIntStateOf(0) }
     val status by vm.transport.status.collectAsStateWithLifecycle()
     val sentLog by vm.sentLog.collectAsStateWithLifecycle()
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
-    Scaffold(
-        containerColor = OledBlack,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            Column(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+    androidx.compose.material3.ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            androidx.compose.material3.ModalDrawerSheet(
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("JOSOFT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text("Controller Bridge", style = MaterialTheme.typography.headlineSmall)
-                    }
-                    Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                        color = if (status == ConnectionStatus.Connected) Color(0xFF173B2A) else MaterialTheme.colorScheme.surfaceVariant,
-                    ) {
-                        Text(
-                            if (status == ConnectionStatus.Connected) "Connected" else "Not connected",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (status == ConnectionStatus.Connected) Color(0xFF7BE0A5) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                Column(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("JOSOFT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("Controller Bridge", style = MaterialTheme.typography.titleLarge)
+                    Text("PLAYSTATION CONTROL CENTER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Home", "Controls").forEachIndexed { index, label ->
-                        androidx.compose.material3.FilterChip(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            label = { Text(label) },
-                        )
-                    }
+                HorizontalDivider()
+                pages.forEachIndexed { index, label ->
+                    androidx.compose.material3.NavigationDrawerItem(
+                        label = { Text(label) },
+                        selected = page == index,
+                        onClick = {
+                            page = index
+                            scope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
                 }
-            }
-        },
-        bottomBar = {
-            if (tab == 0) {
-                ChatBar(
-                    connected = status == ConnectionStatus.Connected,
-                    lastSent = sentLog.firstOrNull(),
-                    onSend = vm::sendChat,
-                    onKey = vm::sendKey,
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                Text(
+                    "JoSOFT  ·  Controller Bridge",
+                    modifier = Modifier.padding(20.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-    ) { padding ->
-        if (tab == 0) DashboardTab(vm, Modifier.padding(padding)) else RemapScreen(vm, Modifier.padding(padding))
+    ) {
+        Scaffold(
+            containerColor = OledBlack,
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                Column(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Text("☰", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text("JOSOFT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(pages[page], style = MaterialTheme.typography.titleLarge)
+                        }
+                        Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            color = if (status == ConnectionStatus.Connected) Color(0xFF173B2A) else MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Text(
+                                if (status == ConnectionStatus.Connected) "Connected" else "Offline",
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (status == ConnectionStatus.Connected) Color(0xFF7BE0A5) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            },
+            bottomBar = {
+                if (page == 0) {
+                    ChatBar(
+                        connected = status == ConnectionStatus.Connected,
+                        lastSent = sentLog.firstOrNull(),
+                        onSend = vm::sendChat,
+                        onKey = vm::sendKey,
+                    )
+                }
+            },
+        ) { padding ->
+            when (page) {
+                0 -> DashboardTab(vm, Modifier.padding(padding))
+                1 -> RemapScreen(vm, Modifier.padding(padding))
+                2 -> MacrosScreen(vm, Modifier.padding(padding))
+                3 -> SettingsMenuScreen(vm, Modifier.padding(padding))
+                else -> AboutMenuScreen(Modifier.padding(padding))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MacrosScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val connected by vm.transport.status.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<Int?>(null) }
+
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SectionCard("Macro library", action = {
+            TextButton(onClick = { editing = -1 }) { Text("+ New macro") }
+        }) {
+            Text(
+                "Save reusable chat messages, then send them to the PS5 keyboard with one tap. Long-press a macro to edit it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (profile.macros.isEmpty()) {
+                Text("No macros yet. Create one to get started.")
+            }
+            profile.macros.forEachIndexed { index, macro ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(macro.label, style = MaterialTheme.typography.titleSmall)
+                        Text(macro.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    OutlinedButton(onClick = { vm.sendChat(macro.text) }, enabled = connected == ConnectionStatus.Connected) {
+                        Text("Send")
+                    }
+                    TextButton(onClick = { editing = index }) { Text("Edit") }
+                }
+            }
+        }
+        SectionCard("Macro behavior") {
+            Text(
+                "These are text macros for the PS5 on-screen keyboard. They do not yet record timed button sequences or run automatically when a controller button is pressed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    editing?.let { target ->
+        val existing = profile.macros.getOrNull(target)
+        MacroDialog(
+            initial = existing,
+            onSave = {
+                if (existing == null) vm.addMacro(it) else vm.updateMacro(target, it)
+                editing = null
+            },
+            onDelete = if (existing != null) ({ vm.deleteMacro(target); editing = null }) else null,
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SectionCard("Input tuning") {
+            Text("Left stick deadzone · ${(profile.leftDeadzone * 100).toInt()}%")
+            Text("Right stick deadzone · ${(profile.rightDeadzone * 100).toInt()}%")
+            Text("Open Controller Mapping to adjust deadzones and button bindings.")
+        }
+        SectionCard("Profiles & data") {
+            Text("Your current button mapping, deadzones and text macros are saved on this device.")
+            OutlinedButton(onClick = vm::resetBindings) { Text("Reset controller mapping") }
+        }
+    }
+}
+
+@Composable
+private fun AboutMenuScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SectionCard("About JoSOFT Controller Bridge") {
+            Text("A controller and keyboard companion for PlayStation Remote Play.")
+            Text("Made by Jonas (@godoftoilets on Discord)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "JoSOFT is an independent project and is not affiliated with or endorsed by Sony Interactive Entertainment.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
