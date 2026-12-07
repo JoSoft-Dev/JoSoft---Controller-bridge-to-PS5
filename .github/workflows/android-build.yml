@@ -42,6 +42,13 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
           yes | sdkmanager --licenses
 
+      # protoc is a host executable used by Chiaki's nanopb build to generate
+      # Takion protocol sources during the Android cross-compile.
+      - name: Install host protobuf compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
+
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
