@@ -1,5 +1,9 @@
 # JoSOFT Controller Bridge
 
+> [!WARNING]
+> **BETA SOFTWARE — NOT A STABLE RELEASE.** JoSOFT Controller Bridge is experimental and may contain bugs, connection issues, incomplete features or compatibility problems. Features and behavior may change without notice. Use at your own risk, back up important data, and do not rely on it for critical use. PS5 connection and controller input have been tested by the maintainer; keyboard behavior and broad device/game compatibility are still being validated. Please report reproducible issues with your Android version, controller model and game/app.
+
+
 **Turn your Android phone and compatible Bluetooth/USB controllers into a companion controller and keyboard for PlayStation Remote Play.**
 
 JoSOFT Controller Bridge connects to a PS5 over your local network using the Chiaki-ng native Remote Play engine. It provides controller input, button remapping, analog stick deadzones, a touchpad surface, text entry and reusable chat macros.
