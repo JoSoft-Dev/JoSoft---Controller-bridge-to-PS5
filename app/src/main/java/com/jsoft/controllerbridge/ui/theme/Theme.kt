@@ -5,10 +5,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val PsBlue = Color(0xFF3D8BFF)
-val OledBlack = Color(0xFF000000)
-val CardSurface = Color(0xFF0E0E12)
-val CardSurfaceHigh = Color(0xFF181820)
+val PsBlue = Color(0xFF4A91FF)
+val OledBlack = Color(0xFF0B0F14)
+val CardSurface = Color(0xFF141A22)
+val CardSurfaceHigh = Color(0xFF1D2632)
 
 private val Scheme = darkColorScheme(
     primary = PsBlue,
@@ -20,7 +20,7 @@ private val Scheme = darkColorScheme(
     onSurface = Color(0xFFECECF1),
     surfaceVariant = CardSurfaceHigh,
     onSurfaceVariant = Color(0xFF9A9AA8),
-    outline = Color(0xFF3A3A46),
+    outline = Color(0xFF293544),
     error = Color(0xFFFF6B6B),
 )
 
