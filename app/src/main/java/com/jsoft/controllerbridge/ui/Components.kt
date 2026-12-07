@@ -221,7 +221,7 @@ fun MacroDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(label, { label = it }, label = { Text("Button label") }, singleLine = true)
-                OutlinedTextField(text, { text = it }, label = { Text("Text sent (Enter is added)") }, minLines = 2)
+                OutlinedTextField(text, { text = it }, label = { Text("Text sent to PS5 keyboard") }, minLines = 2)
             }
         },
         confirmButton = {
