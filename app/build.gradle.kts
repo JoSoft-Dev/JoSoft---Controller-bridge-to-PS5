@@ -40,6 +40,12 @@ android {
                     "-DCHIAKI_LIB_OPENSSL_EXTERNAL_PROJECT=ON",
                     "-DCHIAKI_LIB_JSONC_EXTERNAL_PROJECT=ON",
                     "-DCHIAKI_LIB_MINIUPNPC_EXTERNAL_PROJECT=ON",
+                    // The curl subproject is cross-compiled for Android. Do not
+                    // probe for optional desktop libraries on the Ubuntu host.
+                    "-DCURL_USE_LIBPSL=OFF",
+                    "-DUSE_LIBIDN2=OFF",
+                    "-DCURL_USE_LIBSSH2=OFF",
+                    "-DUSE_NGHTTP2=OFF",
                     "-DCHIAKI_ENABLE_STEAM_SHORTCUT=OFF",
                     "-DCHIAKI_ENABLE_STEAMDECK_NATIVE=OFF",
                     "-DANDROID_STL=c++_shared",
