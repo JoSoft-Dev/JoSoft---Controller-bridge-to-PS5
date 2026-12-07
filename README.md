@@ -54,9 +54,27 @@ See `NATIVE_ENGINE_INTEGRATION.md` and `TESTING_NOW.md` for the precise scope an
 
 ## Licensing
 
-This project and the Chiaki-derived portions are AGPL-3.0-only. See `LICENSES/README.md`.
-Commercial distribution is possible, but AGPL obligations must be met. This project is not suitable
-for a closed-source proprietary derivative without separate rights-holder permission.
+The repository includes Chiaki-ng v1.10.1 and its supplied submodule working
+trees. Preserve the upstream AGPL-3.0 terms and all third-party notices.
+The root `LICENSE` remains the AGPL-3.0 text; it has not been replaced.
+
+JoSOFT has also published a **draft non-commercial licence** in
+[`LICENSE-JOSOFT.md`](LICENSE-JOSOFT.md). It is intended only for
+JoSOFT-authored material that is specifically identified as covered by that
+licence and is legally independent of AGPL-covered code. It does not apply
+to Chiaki-ng or override AGPL rights. A non-commercial restriction cannot
+be used to take away permissions that recipients receive under AGPL-3.0.
+
+**The licensing boundary for this combined Android application has not yet
+been legally established.** Until a file/component-level review confirms
+which JoSOFT material can lawfully be licensed separately, do not treat the
+draft as making the whole app non-commercial or as prohibiting commercial
+redistribution of the combined AGPL-covered work. Obtain qualified legal
+advice before relying on or enforcing the draft.
+
+Commercial distribution of AGPL-covered material remains possible only
+subject to the applicable AGPL obligations. See `LICENSES/README.md` for
+the third-party licensing notes.
 
 ## Trademark disclaimer
 
