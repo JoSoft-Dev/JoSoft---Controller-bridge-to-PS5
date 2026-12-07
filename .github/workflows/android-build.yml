@@ -52,6 +52,7 @@ jobs:
           # The uploaded archive did not retain its executable bit.
           chmod +x third_party/chiaki-ng/third-party/nanopb/generator/protoc
           protoc --version
+          /usr/bin/python3 -c "import google.protobuf; print('Python protobuf', google.protobuf.__version__)"
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
