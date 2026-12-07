@@ -246,6 +246,7 @@ private fun SettingsMenuScreen(vm: MainViewModel, modifier: Modifier = Modifier)
 
 @Composable
 private fun AboutMenuScreen(modifier: Modifier = Modifier) {
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -253,6 +254,9 @@ private fun AboutMenuScreen(modifier: Modifier = Modifier) {
         SectionCard("About JoSOFT Controller Bridge") {
             Text("A controller and keyboard companion for PlayStation Remote Play.")
             Text("Made by Jonas (@godoftoilets on Discord)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(onClick = { uriHandler.openUri("https://paypal.me/JonasTietze2008") }) {
+                Text("Support JoSOFT on PayPal ❤️")
+            }
             Text(
                 "JoSOFT is an independent project and is not affiliated with or endorsed by Sony Interactive Entertainment.",
                 style = MaterialTheme.typography.bodySmall,
