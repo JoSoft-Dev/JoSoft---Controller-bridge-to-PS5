@@ -93,11 +93,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Keyboard / chat
 
-    /** Types [text] on the console, then presses Enter. Returns false if not connected. */
+    /** Sends [text] to the PS5 on-screen keyboard without accepting or closing it. */
     fun sendChat(text: String): Boolean {
         val clean = text.trim()
         if (clean.isEmpty() || transport.status.value != ConnectionStatus.Connected) return false
-        inputManager.queueKeyboard(listOf(KeyboardEvent.Text(clean), KeyboardEvent.Key(ConsoleKey.ENTER)))
+        inputManager.queueKeyboard(listOf(KeyboardEvent.Text(clean)))
         _sentLog.update { (listOf(clean) + it).take(8) }
         return true
     }
