@@ -44,10 +44,14 @@ jobs:
 
       # protoc is a host executable used by Chiaki's nanopb build to generate
       # Takion protocol sources during the Android cross-compile.
-      - name: Install host protobuf compiler
+      - name: Prepare host protobuf tools
         run: |
           sudo apt-get update
           sudo apt-get install -y protobuf-compiler
+          # The vendored nanopb wrapper invokes system protoc as a fallback.
+          # The uploaded archive did not retain its executable bit.
+          chmod +x third_party/chiaki-ng/third-party/nanopb/generator/protoc
+          protoc --version
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
