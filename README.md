@@ -101,7 +101,9 @@ Before publishing, verify release signing, application ID, version number, targe
 
 ## Support the project
 
-If JoSOFT Controller Bridge is useful to you, you can support development with a voluntary donation. A donation link will be added here when the maintainer publishes one. Donations are optional and do not unlock app features.
+If JoSOFT Controller Bridge is useful to you, you can support development with a voluntary donation. Donations are optional and do not unlock app features.
+
+[**Support JoSOFT on PayPal**](https://paypal.me/JonasTietze2008)
 
 ## Project and credits
 
