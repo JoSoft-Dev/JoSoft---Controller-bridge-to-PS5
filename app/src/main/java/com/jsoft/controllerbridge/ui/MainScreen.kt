@@ -374,9 +374,10 @@ private fun PairPs5Dialog(
                     Text("The easiest supported lookup route is Chiaki-ng's Public Lookup. You do not need to give JoSOFT your PlayStation password.")
                     Text("1. On a PC, open Chiaki-ng and start registering a console.")
                     Text("2. In the PSN Account-ID section, choose Public Lookup.")
-                    Text("3. Enter your PlayStation Online ID (your public gamertag), not your email address.")
-                    Text("4. Copy the generated Base64 Account ID and paste it into the field in JoSOFT.")
-                    Text("5. Return here, enter the PS5's current 8-digit Link Device PIN, and tap Pair PS5.")
+                    Text("3. Follow the Sony sign-in page opened by Chiaki-ng. Sign in only on the genuine Sony page; JoSOFT never asks for your password.")
+                    Text("4. Complete the lookup in Chiaki-ng. It will show the Account ID as a Base64 value.")
+                    Text("5. Copy that Base64 value and paste it into JoSOFT. Do not copy an access token, authorization code, or NPSSO token.")
+                    Text("6. Return here, enter the PS5's current 8-digit Link Device PIN, and tap Pair PS5.")
                     Text(
                         "The Account ID belongs to the PSN user you use on the PS5. It is not your password.",
                         style = MaterialTheme.typography.labelSmall,
