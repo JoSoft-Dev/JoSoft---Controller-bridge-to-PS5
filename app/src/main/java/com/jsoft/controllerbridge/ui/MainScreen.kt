@@ -79,18 +79,35 @@ fun MainScreen(vm: MainViewModel) {
         containerColor = OledBlack,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            Column(Modifier.statusBarsPadding()) {
-                Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)) {
-                    Text("JSOFT Controller Bridge", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Use almost every controller with your PS4 or PS5.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Column(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("JOSOFT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Controller Bridge", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                        color = if (status == ConnectionStatus.Connected) Color(0xFF173B2A) else MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Text(
+                            if (status == ConnectionStatus.Connected) "Connected" else "Not connected",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (status == ConnectionStatus.Connected) Color(0xFF7BE0A5) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                TabRow(selectedTabIndex = tab, containerColor = OledBlack, contentColor = MaterialTheme.colorScheme.primary) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Dashboard") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Controls") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Home", "Controls").forEachIndexed { index, label ->
+                        androidx.compose.material3.FilterChip(
+                            selected = tab == index,
+                            onClick = { tab = index },
+                            label = { Text(label) },
+                        )
+                    }
                 }
             }
         },
@@ -299,27 +316,43 @@ private fun PairPs5Dialog(
 ) {
     var pin by rememberSaveable(console.host) { mutableStateOf("") }
     var accountId by rememberSaveable(console.host) { mutableStateOf("") }
+    var showAccountHelp by rememberSaveable { mutableStateOf(false) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Pair ${console.name}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Connect your PS5 to JoSOFT. You only need to do this once.", style = MaterialTheme.typography.bodyMedium)
+                Text("1  Get the pairing PIN", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "On your PS5, open Settings → System → Remote Play → Link Device. Enter the 8-digit PIN below.",
+                    "On your PS5, open Settings → System → Remote Play → Link Device. Enter the 8-digit code below.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { pin = it.filter(Char::isDigit).take(8) },
-                    label = { Text("PS5 Link Device PIN") },
+                    label = { Text("8-digit PS5 PIN") },
                     singleLine = true,
                 )
+                HorizontalDivider()
+                Text("2  Add your PlayStation account ID", style = MaterialTheme.typography.titleSmall)
                 OutlinedTextField(
                     value = accountId,
                     onValueChange = { accountId = it.trim() },
-                    label = { Text("PSN Account ID (Base64)") },
-                    supportingText = { Text("Must decode to 8 bytes. Do not enter your PSN password.") },
+                    label = { Text("Account ID (Base64)") },
+                    supportingText = { Text("12-character Base64 value, usually ending in =") },
                     singleLine = true,
+                )
+                TextButton(onClick = { showAccountHelp = true }) {
+                    Text("Where do I find my Account ID?")
+                }
+                Text(
+                    "Never enter your PSN password or share an NPSSO token. Your Online ID (gamertag) is not your Account ID.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
@@ -331,6 +364,36 @@ private fun PairPs5Dialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+
+    if (showAccountHelp) {
+        AlertDialog(
+            onDismissRequest = { showAccountHelp = false },
+            title = { Text("Find your PSN Account ID") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("The easiest supported lookup route is Chiaki-ng's Public Lookup. You do not need to give JoSOFT your PlayStation password.")
+                    Text("1. On a PC, open Chiaki-ng and start registering a console.")
+                    Text("2. In the PSN Account-ID section, choose Public Lookup.")
+                    Text("3. Enter your PlayStation Online ID (your public gamertag), not your email address.")
+                    Text("4. Copy the generated Base64 Account ID and paste it into the field in JoSOFT.")
+                    Text("5. Return here, enter the PS5's current 8-digit Link Device PIN, and tap Pair PS5.")
+                    Text(
+                        "The Account ID belongs to the PSN user you use on the PS5. It is not your password.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    uriHandler.openUri("https://chiaki-ng.github.io/chiaki-ng/setup/configuration/")
+                }) { Text("Open Chiaki-ng guide") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccountHelp = false }) { Text("Back to pairing") }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
