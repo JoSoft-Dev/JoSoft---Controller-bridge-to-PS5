@@ -47,7 +47,7 @@ jobs:
       - name: Prepare host protobuf tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y protobuf-compiler
+          sudo apt-get install -y protobuf-compiler python3-protobuf
           # The vendored nanopb wrapper invokes system protoc as a fallback.
           # The uploaded archive did not retain its executable bit.
           chmod +x third_party/chiaki-ng/third-party/nanopb/generator/protoc
