@@ -1,83 +1,118 @@
-# JSOFT Controller Bridge
+# JoSOFT Controller Bridge
 
-**Full product descriptor:** JSOFT: Controller bridge for PS5 / PS4 - use almost every controller with your console.
+**Turn your Android phone and compatible Bluetooth/USB controllers into a companion controller and keyboard for PlayStation Remote Play.**
 
-JSOFT is an Android controller/keyboard companion built with Kotlin and Jetpack Compose. It
-captures supported Android gamepads, applies local button mappings and analog deadzones, offers
-a touchpad surface and quick-chat macros, and discovers PS4/PS5 consoles on the local network.
+JoSOFT Controller Bridge connects to a PS5 over your local network using the Chiaki-ng native Remote Play engine. It provides controller input, button remapping, analog stick deadzones, a touchpad surface, text entry and reusable chat macros.
 
-> **Current implementation status:** Chiaki-ng v1.10.1 and its supplied submodule sources are now included. A PS5 registration/session adapter, encrypted local credential storage, controller mapping and headless JNI path have been added. **This integration has not yet been built or verified on a physical PS5**, so it must not be described as a proven working Remote Play controller yet.
+> **Compatibility status:** PS5 connection and controller input have been tested by the project maintainer on a real console. Keyboard text entry and all supported controller models still need broader real-world testing. PS4 support is not available yet. This app does not stream PS5 video or audio.
 
-## Brand / store listing
+## Features
 
-- App title: **JSOFT Controller Bridge** (23 characters; within Google Play's 30-character title limit)
-- Tagline: **Use almost every controller with your PS4 or PS5.**
-- Short description: **Turn compatible Bluetooth and USB gamepads into a PlayStation controller, with couch keyboard, quick chat and touchpad controls.**
-- Keep "PlayStation", "PS4" and "PS5" descriptive only. Do not use Sony logos, console artwork, or wording that implies endorsement. Add: "Not affiliated with or endorsed by Sony Interactive Entertainment."
+- **PS5 Remote Play connection:** discover, pair and connect to a PS5 on your local network.
+- **Controller bridge:** use compatible Android-recognized Bluetooth and USB gamepads as PlayStation controller input.
+- **Button remapping:** rebind digital controller buttons and apply a Nintendo-style face-button layout preset.
+- **Analog tuning:** configure left and right stick deadzones.
+- **Touchpad:** use the phone screen as a touch surface with tap-to-click.
+- **Keyboard and text entry:** type on your Android phone and send text to the PS5's on-screen text-entry keyboard. This is useful for games and apps that open the PlayStation system keyboard—for example, entering chat messages in **Final Fantasy XIV**, searching, and filling text fields. A quick-chat macro library lets you send commonly used messages without typing them each time.
+- **Voice input:** dictate text using Android speech recognition where supported.
+- **Quick keys:** send supported keyboard actions such as backspace.
 
-"Almost every controller" is a marketing aspiration, not a compatibility guarantee. Actual support depends on Android's InputDevice mappings, controller firmware, and the app's mapping profile. Prefer "a wide range of Bluetooth and USB controllers" in technical/store copy until compatibility testing supports a stronger claim.
+**Keyboard compatibility note:** text entry depends on the PS5/game opening a compatible PlayStation text-entry interface. It does not replace every game's custom in-game UI or guarantee text entry in every title. Final Fantasy XIV is an example use case when its chat input invokes the PS5 on-screen keyboard.
 
-## First PS5 hardware test
+## Getting started
 
-See [`TESTING_NOW.md`](TESTING_NOW.md). This build now selects the real Chiaki-ng transport by default; the simulator is disabled by default.
+### Requirements
 
-The first target is PS5 over Wi-Fi. Pairing requires the PS5's 8-digit Link Device PIN and the PSN Account ID in Base64 form (8 bytes). Do not provide a PSN password. The app stores the resulting Remote Play registration keys encrypted with Android Keystore.
+- Android device running Android 8.0 (API 26) or newer.
+- PS5 console and Android device on the same local network for discovery and Remote Play.
+- Compatible Bluetooth or USB controller (optional; the phone also provides touch and text-entry controls).
+- JDK 17, Android SDK Platform 35 and Android NDK 28.2.13676358 to build from source.
 
-This is a headless session: no PS5 video or audio is decoded or displayed. The control and feedback path is intended to remain active.
+### Pair your PS5
 
-**Build caveat:** the native integration has not yet been compiled here because this environment has no Android SDK/NDK or Gradle installation. Physical PS5 behavior is unverified.
+1. On the PS5, open **Settings → System → Remote Play → Link Device** and note the current 8-digit PIN.
+2. In JoSOFT, tap **Discover**, select your PS5 and choose **Pair**.
+3. Enter the 8-digit PIN and the Base64 PSN Account ID for the same PSN account used on the console.
+4. To look up the Account ID, open [PSNTools](https://www.psntools.com/) and use its PSN Account Checker. Search for your Online ID and, if the checker provides it, copy the **Base64 (for Remote Play)** value. Alternatively, use Chiaki-ng's Public Lookup flow on a PC.
+5. Paste only the Base64 Account ID into JoSOFT, then complete pairing.
+6. Once registered, select the console and tap **Connect**.
 
-Open this folder in Android Studio with JDK 17 and Android SDK 35 installed. The project uses:
+**Account security:** your PSN Account ID is not your password. Never enter your PSN password into JoSOFT or share an NPSSO cookie, access token or authorization code. An NPSSO cookie is an authenticated login credential. If a third-party lookup asks you to paste an NPSSO cookie, do not use that flow; use Chiaki-ng's Public Lookup instead. Only complete Sony sign-in on an authentic Sony page.
+
+### Use the keyboard
+
+1. Connect to your PS5.
+2. Open a game or app and focus a text field that brings up the PS5 on-screen keyboard.
+3. Type your message in JoSOFT's chat/text bar and tap **Send**. The app sends the text to the console keyboard; it is intended to leave the console keyboard open so you can continue editing or submit through the console UI.
+4. Use the saved macros for repeated messages, such as party chat or short replies.
+
+For example, in **Final Fantasy XIV**, open the in-game chat input so the PS5 text-entry keyboard appears, then use JoSOFT to enter your chat message. Actual behavior can vary with the game's text-entry flow and should be tested with the current app build.
+
+## App navigation
+
+- **Home:** console discovery and connection, live controller feedback, touchpad and quick chat.
+- **Controller Mapping:** button rebinding, layout presets and analog deadzones.
+- **Macros:** create, edit, delete and send saved text snippets.
+- **Settings:** input settings and reset options.
+- **About:** project information and maintainer credit.
+
+## Build from source
+
+Open the repository in Android Studio with JDK 17 and the Android SDK installed.
+
+The project uses:
 - Android Gradle Plugin 8.7.3
 - Kotlin 2.0.21
 - Jetpack Compose Material 3
 - Preferences DataStore
-- R8 minification and resource shrinking for release builds
+- Chiaki-ng v1.10.1 native core and JNI
+- Android NDK 28.2.13676358
+- Gradle wrapper 8.11.1
 
-A Gradle 8.11.1 wrapper is included (`gradlew` / `gradlew.bat`).
+Build a debug APK:
 
-Release signing:
-1. Create `keystore.properties` in the project root (never commit it).
-2. Set `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`.
-3. Build `:app:bundleRelease` or `:app:assembleRelease`.
+```bash
+./gradlew --no-daemon :app:assembleDebug
+```
 
-## Phase 2 native integration
+The debug APK is written under app/build/outputs/apk/debug/.
 
-The project vendors [chiaki-ng v1.10.1](https://github.com/chiaki-ng/chiaki-ng) and the supplied
-submodule working trees under `third_party/chiaki-ng/`. The Android Gradle/CMake configuration
-builds the upstream native core and JNI library. JSOFT's transport calls the upstream PS5
-registration and session APIs, maps controller state into Chiaki reports, and requests a headless
-session with A/V payload processing disabled.
+### Release signing
 
-This is source integration only until a successful Android build and physical PS5 test are done.
-See `NATIVE_ENGINE_INTEGRATION.md` and `TESTING_NOW.md` for the precise scope and caveats.
+1. Create keystore.properties in the project root (do not commit it).
+2. Set storeFile, storePassword, keyAlias and keyPassword.
+3. Build :app:assembleRelease or :app:bundleRelease.
+
+Before publishing, verify release signing, application ID, version number, target SDK, privacy policy, store listing, screenshots, permissions and Play Console declarations. Test installation as an update over the previous public build and test pairing, reconnect, controller inputs and keyboard behavior on real hardware.
+
+## Known limitations
+
+- PS4 support is not implemented yet.
+- No PS5 video or audio is streamed by this app.
+- Controller compatibility depends on Android's input-device mappings and has not been validated across every controller.
+- Remapping currently applies to digital buttons; analog axes and triggers are detected through Android's standard controller axes.
+- The macro feature currently sends saved text snippets. Recording timed button sequences and assigning macros to physical controller buttons are not implemented.
+- Keyboard text entry depends on a compatible PS5 text-entry interface. Per-game behavior may differ.
+- The latest keyboard text-submission behavior needs further validation on a physical PS5 before being described as fully reliable.
+
+## Support the project
+
+If JoSOFT Controller Bridge is useful to you, you can support development with a voluntary donation. A donation link will be added here when the maintainer publishes one. Donations are optional and do not unlock app features.
+
+## Project and credits
+
+Made by **Jonas** — Discord: **@godoftoilets**.
+
+JoSOFT Controller Bridge is an independent project and is not affiliated with, endorsed by, or sponsored by Sony Interactive Entertainment.
 
 ## Licensing
 
-The repository includes Chiaki-ng v1.10.1 and its supplied submodule working
-trees. Preserve the upstream AGPL-3.0 terms and all third-party notices.
-The root `LICENSE` remains the AGPL-3.0 text; it has not been replaced.
+This repository includes Chiaki-ng v1.10.1 and its supplied submodule working trees. Preserve the upstream AGPL-3.0 terms and all third-party notices. The root LICENSE remains the AGPL-3.0 text.
 
-JoSOFT has also published a **draft non-commercial licence** in
-[`LICENSE-JOSOFT.md`](LICENSE-JOSOFT.md). It is intended only for
-JoSOFT-authored material that is specifically identified as covered by that
-licence and is legally independent of AGPL-covered code. It does not apply
-to Chiaki-ng or override AGPL rights. A non-commercial restriction cannot
-be used to take away permissions that recipients receive under AGPL-3.0.
+JoSOFT has also published a draft non-commercial licence in [LICENSE-JOSOFT.md](LICENSE-JOSOFT.md). It is intended only for JoSOFT-authored material specifically identified as covered by that licence and does not apply to Chiaki-ng or override AGPL rights.
 
-**The licensing boundary for this combined Android application has not yet
-been legally established.** Until a file/component-level review confirms
-which JoSOFT material can lawfully be licensed separately, do not treat the
-draft as making the whole app non-commercial or as prohibiting commercial
-redistribution of the combined AGPL-covered work. Obtain qualified legal
-advice before relying on or enforcing the draft.
+**The licensing boundary for this combined Android application has not yet been legally established.** Do not treat the draft as making the whole app non-commercial or as prohibiting commercial redistribution of the combined AGPL-covered work. Obtain qualified legal advice before relying on or enforcing the draft. Commercial distribution of AGPL-covered material remains possible only subject to the applicable AGPL obligations. See [LICENSES/README.md](LICENSES/README.md).
 
-Commercial distribution of AGPL-covered material remains possible only
-subject to the applicable AGPL obligations. See `LICENSES/README.md` for
-the third-party licensing notes.
+## Trademarks
 
-## Trademark disclaimer
-
-PlayStation, PS4 and PS5 are trademarks of Sony Interactive Entertainment Inc. JSOFT is an
-independent project and is not affiliated with, endorsed by, or sponsored by Sony Interactive
-Entertainment.
+PlayStation, PS4 and PS5 are trademarks of Sony Interactive Entertainment Inc. All product names are used only to describe compatibility. Sony does not sponsor or endorse this project.
